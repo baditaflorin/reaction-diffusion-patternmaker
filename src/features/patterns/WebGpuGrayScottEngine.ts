@@ -56,7 +56,11 @@ fn compute(@builtin(global_invocation_id) id: vec3<u32>) {
   let up = inputState.values[idx(x, ym)];
   let down = inputState.values[idx(x, yp)];
 
-  let lap = left + right + up + down - center * 4.0;
+  let corners = inputState.values[idx(xm, ym)] + inputState.values[idx(xp, ym)]
+    + inputState.values[idx(xm, yp)] + inputState.values[idx(xp, yp)];
+
+  // The usual Gray-Scott weights add up to 1, so a time step of 1 stays stable.
+  let lap = (left + right + up + down) * 0.2 + corners * 0.05 - center;
   let u = center.x;
   let v = center.y;
   let reaction = u * v * v;

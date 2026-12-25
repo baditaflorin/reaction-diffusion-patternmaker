@@ -144,6 +144,8 @@ export const PatternCanvas = forwardRef<PatternCanvasHandle, Props>(
           } else {
             engine.render();
           }
+          // Now, while the frame is on the canvas: the 3D preview copies it.
+          canvasRef.current?.dispatchEvent(new Event("pattern-frame"));
 
           if (now - lastMetrics > 260 && !metricsBusyRef.current) {
             metricsBusyRef.current = true;

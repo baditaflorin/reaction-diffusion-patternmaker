@@ -43,7 +43,13 @@ export function ThreePreview({
         fallbackContext.fillRect(1, 1, 1, 1);
       }
 
-      const texture = new THREE.CanvasTexture(sourceCanvas || fallback);
+      // The picture of a WebGPU canvas is only there until the frame ends, and WebGL may ask for it later.
+      // So each frame is copied to a plain canvas first, and the last good copy stays.
+      const copy = document.createElement("canvas");
+      copy.width = 512;
+      copy.height = 512;
+      const copyContext = copy.getContext("2d");
+      const texture = new THREE.CanvasTexture(sourceCanvas ? copy : fallback);
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
       texture.repeat.set(1.8, 1.8);
@@ -77,21 +83,25 @@ export function ThreePreview({
         camera.updateProjectionMatrix();
       };
 
+      const keepFrame = () => {
+        if (!sourceCanvas || !copyContext) return;
+        copyContext.drawImage(sourceCanvas, 0, 0, copy.width, copy.height);
+      };
+      sourceCanvas?.addEventListener("pattern-frame", keepFrame);
+
       const observer = new ResizeObserver(resize);
       if (renderCanvas.parentElement)
         observer.observe(renderCanvas.parentElement);
       resize();
 
       renderer.setAnimationLoop(() => {
-        if (sourceCanvas && texture.image !== sourceCanvas) {
-          texture.image = sourceCanvas;
-        }
         texture.needsUpdate = true;
         mesh.rotation.y += 0.006;
         renderer.render(scene, camera);
       });
 
       cleanup = () => {
+        sourceCanvas?.removeEventListener("pattern-frame", keepFrame);
         observer.disconnect();
         renderer.setAnimationLoop(null);
         texture.dispose();

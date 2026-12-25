@@ -41,14 +41,10 @@ export function createInitialState(
   };
 
   if (preset.seed === "spots") {
-    for (let index = 0; index < 34; index += 1) {
-      paintDisc(
-        random() * width,
-        random() * height,
-        8 + random() * 18,
-        0.48,
-        0.22,
-      );
+    // Small discs, one for each 48 x 48 cells: a wide disc uses up its food and dies before it can split.
+    const discs = Math.max(12, Math.round((width * height) / 2304));
+    for (let index = 0; index < discs; index += 1) {
+      paintDisc(random() * width, random() * height, 4 + random() * 4);
     }
   }
 

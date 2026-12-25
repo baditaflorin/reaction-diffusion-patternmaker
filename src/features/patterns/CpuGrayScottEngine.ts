@@ -113,6 +113,34 @@ export class CpuGrayScottEngine implements PatternEngine {
     this.brush = idleBrush;
   }
 
+  // The usual Gray-Scott weights: 0.2 for the four sides, 0.05 for the four corners. They add up to 1,
+  // so a time step of 1 stays stable. Sides of 1 and a centre of -4 blow up into a checkerboard.
+  private laplacian(
+    x: number,
+    y: number,
+    xm: number,
+    xp: number,
+    ym: number,
+    yp: number,
+    channel: 0 | 1,
+  ) {
+    const { state, width } = this;
+    const row = y * width;
+    const above = ym * width;
+    const below = yp * width;
+    const sides =
+      state[(row + xm) * 2 + channel] +
+      state[(row + xp) * 2 + channel] +
+      state[(above + x) * 2 + channel] +
+      state[(below + x) * 2 + channel];
+    const corners =
+      state[(above + xm) * 2 + channel] +
+      state[(above + xp) * 2 + channel] +
+      state[(below + xm) * 2 + channel] +
+      state[(below + xp) * 2 + channel];
+    return sides * 0.2 + corners * 0.05;
+  }
+
   private iterate() {
     const {
       diffusionU: du,
@@ -131,18 +159,8 @@ export class CpuGrayScottEngine implements PatternEngine {
         const index = (y * this.width + x) * 2;
         const u = this.state[index];
         const v = this.state[index + 1];
-        const lapU =
-          this.state[(y * this.width + xm) * 2] +
-          this.state[(y * this.width + xp) * 2] +
-          this.state[(ym * this.width + x) * 2] +
-          this.state[(yp * this.width + x) * 2] -
-          u * 4;
-        const lapV =
-          this.state[(y * this.width + xm) * 2 + 1] +
-          this.state[(y * this.width + xp) * 2 + 1] +
-          this.state[(ym * this.width + x) * 2 + 1] +
-          this.state[(yp * this.width + x) * 2 + 1] -
-          v * 4;
+        const lapU = this.laplacian(x, y, xm, xp, ym, yp, 0) - u;
+        const lapV = this.laplacian(x, y, xm, xp, ym, yp, 1) - v;
         const reaction = u * v * v;
         let nextU = u + (du * lapU - reaction + feed * (1 - u)) * dt;
         let nextV = v + (dv * lapV + reaction - (feed + kill) * v) * dt;
